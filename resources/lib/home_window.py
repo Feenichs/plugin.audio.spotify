@@ -824,8 +824,12 @@ class HomeWindow(xbmcgui.WindowXML):
             page["base_title"], page["source"]["uri"], page["thumb"], page["page"] + 1, page["source"]
         )
 
-    def __close_page(self):
+    def __close_page(self, stopped: bool = False):
         page = self.__stack.pop()
+        below = page.get("below")
+        if below and below["complete"]:
+            self.__show_below(below, stopped)
+            return
         if self.__stack:
             self.__restore = self.__stack[-1].get("origin")
         else:
@@ -833,6 +837,40 @@ class HomeWindow(xbmcgui.WindowXML):
         self.__focus_rows = not self.__restore
         self.setProperty("empty", "")
         self.__show_current()
+
+    def __show_below(self, below: Dict[str, Any], stopped: bool):
+        """Show the view below the "now playing" page again, as it was"""
+        with self.__lock:
+            # ends the updates of the lyrics
+            self.__generation += 1
+        self.__restore = None
+        self.__grid = below["grid"]
+        self.setProperty("view", below["view"])
+        self.setProperty("page_title", below["page_title"])
+        self.setProperty("empty", below["empty"])
+        self.setProperty("loading", "")
+        focus_id, position = below["focus"]
+        if stopped:
+            # the playback buttons and the playing track are hidden after stop
+            focus_id = {TRACK_PLAYER_BUTTONS_LIST: TRACK_BUTTONS, NOW_PLAYING_BUTTON: NAV_LIST}.get(
+                focus_id, focus_id
+            )
+            if focus_id == TRACK_BUTTONS:
+                position = 0
+        if not focus_id:
+            self.__focus_content()
+            return
+
+        def _focus():
+            # the controls of the view cannot take the focus before it is drawn
+            for _ in range(5):
+                if position >= 0:
+                    self.getControl(focus_id).selectItem(position)
+                self.setFocusId(focus_id)
+                if self.getFocusId() == focus_id or xbmc.Monitor().waitForAbort(0.1):
+                    return
+
+        self.__start(_focus)
 
     def __show_grid(self, refresh: bool = False):
         with self.__lock:
@@ -1205,13 +1243,29 @@ class HomeWindow(xbmcgui.WindowXML):
             self.__focus_player_buttons()
             return
         title = self.__localize(HOME_WINDOW_NOW_PLAYING_STR_ID)
-        self.__push_page({"kind": "lyrics", "title": title})
+        # The page is shown above the current view, whose lists stay filled.
+        # If the view is completely loaded, closing the page shows it again
+        # as it was, without listing it again.
+        focus_id = self.getFocusId()
+        position = -1
+        if focus_id in ITEM_LISTS + (TRACK_BUTTONS, TRACK_PLAYER_BUTTONS_LIST, NAV_LIST):
+            position = self.getControl(focus_id).getSelectedPosition()
+        below = {
+            "view": self.getProperty("view"),
+            "page_title": self.getProperty("page_title"),
+            "empty": self.getProperty("empty"),
+            "grid": self.__grid,
+            "complete": self.getProperty("loading") != "true",
+            "focus": (focus_id, position),
+        }
+        self.__push_page({"kind": "lyrics", "title": title, "below": below})
 
     def __build_player_buttons(self):
         for list_id in (PLAYER_BUTTONS_LIST, TRACK_PLAYER_BUTTONS_LIST):
             items = []
             for name, _ in PLAYER_BUTTONS:
-                list_item = xbmcgui.ListItem(name, offscreen=True)
+                # no label, the header would show it while the buttons are focused
+                list_item = xbmcgui.ListItem("", offscreen=True)
                 list_item.setProperty("button", name)
                 items.append(list_item)
             control = self.getControl(list_id)
@@ -1231,7 +1285,7 @@ class HomeWindow(xbmcgui.WindowXML):
         xbmc.executebuiltin(command)
         if name == "stop" and self.__stack and self.__stack[-1]["kind"] == "lyrics":
             # nothing left to show, back to the page the track was started from
-            self.__close_page()
+            self.__close_page(stopped=True)
 
     def __is_playing(self, item: Dict[str, Any]) -> bool:
         track_id = item["properties"].get("spotifytrackid") if item["is_track"] else ""
@@ -1324,7 +1378,6 @@ class HomeWindow(xbmcgui.WindowXML):
         with self.__lock:
             self.__generation += 1
             generation = self.__generation
-        self.__grid = None
         self.setProperty("view", "lyrics")
         self.setProperty("page_title", "")
         self.setProperty("loading", "")
