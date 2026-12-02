@@ -426,3 +426,7 @@ msgstr "Songtexte aus dem Internet laden (LRCLIB, lyrics.ovh)"
 msgctxt "#11167"
 msgid "Lyrics could not be loaded, please try again later"
 msgstr "Songtext konnte nicht geladen werden, bitte später erneut versuchen"
+
+msgctxt "#11168"
+msgid "Now playing"
+msgstr "Läuft gerade"

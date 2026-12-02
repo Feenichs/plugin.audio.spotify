@@ -46,6 +46,21 @@ ITEM_LISTS = ROW_LISTS + (GRID_PANEL, TRACK_LIST)
 SCROLL_HANDLES = {602: GRID_PANEL, 702: TRACK_LIST}
 GRID_COLUMNS = 6
 LYRICS_LIST = 800
+# playback buttons on the "now playing" page and below the buttons of the
+# track list, and the playing track in the header
+PLAYER_BUTTONS_LIST = 810
+TRACK_PLAYER_BUTTONS_LIST = 720
+NOW_PLAYING_BUTTON = 110
+# button: Kodi command, the skin shows the icons by the button names
+PLAYER_BUTTONS = (
+    ("previous", "PlayerControl(Previous)"),
+    ("playpause", "PlayerControl(Play)"),
+    ("stop", "PlayerControl(Stop)"),
+    ("next", "PlayerControl(Next)"),
+    ("shuffle", "PlayerControl(Random)"),
+    ("repeat", "PlayerControl(Repeat)"),
+)
+PLAY_PAUSE_POSITION = 1
 
 CACHE_SECONDS = 300
 # items per grid page, independent of the page size of the listings
@@ -139,7 +154,6 @@ class HomeWindow(xbmcgui.WindowXML):
         # lyrics are looked up one at a time, LRCLIB does not allow parallel
         # requests, and once per track even if they are prefetched
         self.__lyrics_lock = threading.Lock()
-        self.__lyrics_focus = False
 
     # Kodi callbacks
 
@@ -157,6 +171,7 @@ class HomeWindow(xbmcgui.WindowXML):
         self.setProperty("hero", "true" if self.__setting_enabled("home_window_hero") else "false")
         self.setProperty("view", "tab")
         self.setProperty("empty_label", self.__localize(HOME_WINDOW_EMPTY_STR_ID))
+        self.__build_player_buttons()
         self.__playing_track_id = self.__current_track_id()
         self.__build_nav()
         self.__load_root()
@@ -176,7 +191,7 @@ class HomeWindow(xbmcgui.WindowXML):
             return
 
         if action_id == ACTION_SHOW_INFO:
-            self.__open_lyrics()
+            self.__open_now_playing()
             return
 
         if focus_id == LYRICS_LIST and action_id in (ACTION_MOVE_UP, ACTION_MOVE_DOWN):
@@ -203,6 +218,14 @@ class HomeWindow(xbmcgui.WindowXML):
             self.__move_row(ROW_LISTS.index(focus_id), up=action_id == ACTION_MOVE_UP)
 
     def onClick(self, control_id):
+        if control_id == NOW_PLAYING_BUTTON:
+            self.__open_now_playing()
+            return
+
+        if control_id in (PLAYER_BUTTONS_LIST, TRACK_PLAYER_BUTTONS_LIST):
+            self.__player_button(self.getControl(control_id).getSelectedPosition())
+            return
+
         if control_id == NAV_LIST:
             self.__switch_tab(self.__selected_tab(), focus_rows=True)
             return
@@ -214,6 +237,10 @@ class HomeWindow(xbmcgui.WindowXML):
             return
 
         item = self.__focused_item(control_id)
+        if item and self.__is_playing(item):
+            # OK on the playing track shows it instead of starting it again
+            self.__open_now_playing()
+            return
         if item:
             self.__activate(control_id, item)
 
@@ -258,7 +285,7 @@ class HomeWindow(xbmcgui.WindowXML):
             self.setFocusId(TRACK_LIST)
             return
         if view == "lyrics":
-            self.setFocusId(LYRICS_LIST)
+            self.__focus_player_buttons()
             return
         rows = [row for row in self.__filled_rows() if row >= self.__row_offset]
         if rows:
@@ -994,6 +1021,13 @@ class HomeWindow(xbmcgui.WindowXML):
         if track_id == self.__playing_track_id or self.__closing:
             return
         self.__playing_track_id = track_id
+        if not track_id:
+            # the buttons are hidden when nothing plays, they must not keep the focus
+            focus_id = self.getFocusId()
+            if focus_id == NOW_PLAYING_BUTTON:
+                self.setFocusId(NAV_LIST)
+            elif focus_id == TRACK_PLAYER_BUTTONS_LIST:
+                self.setFocusId(TRACK_BUTTONS)
         if track_id:
             self.__start(self.__record_played, track_id)
             self.__start(self.__prefetch_lyrics)
@@ -1163,12 +1197,45 @@ class HomeWindow(xbmcgui.WindowXML):
     def __lyrics_enabled(self) -> bool:
         return self.__setting_enabled(LYRICS_SETTING)
 
-    def __open_lyrics(self):
-        if not self.__lyrics_enabled() or not xbmc.getCondVisibility("Player.HasAudio"):
+    def __open_now_playing(self):
+        """The page of the playing track: cover, playback buttons and lyrics"""
+        if not xbmc.getCondVisibility("Player.HasAudio"):
             return
         if self.__stack and self.__stack[-1]["kind"] == "lyrics":
+            self.__focus_player_buttons()
             return
-        self.__push_page({"kind": "lyrics", "title": self.__localize(HOME_WINDOW_LYRICS_STR_ID)})
+        title = self.__localize(HOME_WINDOW_NOW_PLAYING_STR_ID)
+        self.__push_page({"kind": "lyrics", "title": title})
+
+    def __build_player_buttons(self):
+        for list_id in (PLAYER_BUTTONS_LIST, TRACK_PLAYER_BUTTONS_LIST):
+            items = []
+            for name, _ in PLAYER_BUTTONS:
+                list_item = xbmcgui.ListItem(name, offscreen=True)
+                list_item.setProperty("button", name)
+                items.append(list_item)
+            control = self.getControl(list_id)
+            control.reset()
+            control.addItems(items)
+            # entering the buttons starts at play / pause
+            control.selectItem(PLAY_PAUSE_POSITION)
+
+    def __focus_player_buttons(self):
+        self.getControl(PLAYER_BUTTONS_LIST).selectItem(PLAY_PAUSE_POSITION)
+        self.setFocusId(PLAYER_BUTTONS_LIST)
+
+    def __player_button(self, position: int):
+        if not 0 <= position < len(PLAYER_BUTTONS):
+            return
+        name, command = PLAYER_BUTTONS[position]
+        xbmc.executebuiltin(command)
+        if name == "stop" and self.__stack and self.__stack[-1]["kind"] == "lyrics":
+            # nothing left to show, back to the page the track was started from
+            self.__close_page()
+
+    def __is_playing(self, item: Dict[str, Any]) -> bool:
+        track_id = item["properties"].get("spotifytrackid") if item["is_track"] else ""
+        return bool(track_id) and track_id == self.__playing_track_id
 
     @staticmethod
     def __track_duration(path: str) -> float:
@@ -1264,13 +1331,19 @@ class HomeWindow(xbmcgui.WindowXML):
         self.setProperty("empty", "")
         self.setProperty("lyrics_synced", "")
         self.setProperty("lyrics_source", "")
-        self.setProperty("lyrics_message", self.__localize(HOME_WINDOW_LYRICS_LOADING_STR_ID))
+        lyrics_enabled = self.__lyrics_enabled()
+        loading = self.__localize(HOME_WINDOW_LYRICS_LOADING_STR_ID) if lyrics_enabled else ""
+        self.setProperty("lyrics_message", loading)
         self.getControl(LYRICS_LIST).reset()
-        # an empty list cannot be focused, it is focused once filled
-        self.__lyrics_focus = True
+        self.__focus_player_buttons()
 
         def _run():
             monitor = xbmc.Monitor()
+            # the buttons cannot take the focus before the page is drawn
+            if monitor.waitForAbort(0.1) or self.__stale(generation):
+                return
+            if self.getFocusId() not in (PLAYER_BUTTONS_LIST, LYRICS_LIST):
+                self.__focus_player_buttons()
             shown_key = None
             lyrics = None
             line = None
@@ -1299,6 +1372,8 @@ class HomeWindow(xbmcgui.WindowXML):
                         self.setProperty(
                             "lyrics_message", self.__localize(HOME_WINDOW_NOTHING_PLAYING_STR_ID)
                         )
+                    elif not lyrics_enabled:
+                        self.setProperty("lyrics_message", "")
                     else:
                         self.setProperty(
                             "lyrics_message", self.__localize(HOME_WINDOW_LYRICS_LOADING_STR_ID)
@@ -1344,9 +1419,6 @@ class HomeWindow(xbmcgui.WindowXML):
             "lyrics_source", self.__localize(HOME_WINDOW_LYRICS_SOURCE_STR_ID) % lyrics.source
         )
         self.setProperty("lyrics_message", "")
-        if self.__lyrics_focus:
-            self.__lyrics_focus = False
-            self.setFocusId(LYRICS_LIST)
 
     # Search
 
@@ -1396,8 +1468,8 @@ class HomeWindow(xbmcgui.WindowXML):
         localize = self.__localize
 
         entries = []
-        if self.__lyrics_enabled() and xbmc.getCondVisibility("Player.HasAudio"):
-            entries.append((localize(HOME_WINDOW_SHOW_LYRICS_STR_ID), "lyrics"))
+        if xbmc.getCondVisibility("Player.HasAudio"):
+            entries.append((localize(HOME_WINDOW_NOW_PLAYING_STR_ID), "lyrics"))
         if item["is_track"]:
             entries.append((localize(HOME_WINDOW_PLAY_STR_ID), "play"))
             entries.append((localize(HOME_WINDOW_QUEUE_STR_ID), "queue"))
@@ -1418,7 +1490,7 @@ class HomeWindow(xbmcgui.WindowXML):
         label, action = entries[choice]
 
         if action == "lyrics":
-            self.__open_lyrics()
+            self.__open_now_playing()
         elif action in ("play", "open"):
             self.__activate(control_id, item)
         elif action == "queue":

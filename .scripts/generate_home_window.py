@@ -35,6 +35,8 @@ LYRICS_DIM = "70FFFFFF"
 HIGHLIGHT = "FF2E2E2E"
 
 NAV_WIDTH = 235
+# playback buttons, the icons are made for the 4K GUI
+ICON_SIZE = 96
 
 # Tile geometry, thumbnails are square (covers) or round (artists)
 TILE_WIDTH = 280
@@ -113,6 +115,107 @@ def rounded(width, height, radius, outline=0):
     return pixel
 
 
+def _in_polygon(px, py, points):
+    inside = False
+    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+        if (y1 > py) != (y2 > py) and px < x1 + (py - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def _near_segment(px, py, start, end, width):
+    (x1, y1), (x2, y2) = start, end
+    dx, dy = x2 - x1, y2 - y1
+    t = max(0.0, min(1.0, ((px - x1) * dx + (py - y1) * dy) / float(dx * dx + dy * dy)))
+    return (px - x1 - t * dx) ** 2 + (py - y1 - t * dy) ** 2 <= (width / 2.0) ** 2
+
+
+def icon(shapes, size=ICON_SIZE, samples=4):
+    """
+    White icon on a transparent background. The shapes are drawn on a grid
+    of 96 x 96: ("poly", points), ("line", points, width) and
+    ("ring", left, top, right, bottom, radius, width).
+    """
+    scale = size / 96.0
+
+    def inside(px, py):
+        for shape in shapes:
+            if shape[0] == "poly" and _in_polygon(px, py, shape[1]):
+                return True
+            if shape[0] == "line":
+                points, width = shape[1], shape[2]
+                if any(_near_segment(px, py, a, b, width) for a, b in zip(points, points[1:])):
+                    return True
+            if shape[0] == "ring":
+                left, top, right, bottom, radius, width = shape[1:]
+                w, h = right - left, bottom - top
+                cx = min(max(px - left, radius), w - radius)
+                cy = min(max(py - top, radius), h - radius)
+                distance = ((px - left - cx) ** 2 + (py - top - cy) ** 2) ** 0.5
+                if radius - width <= distance <= radius:
+                    return True
+        return False
+
+    def pixel(x, y):
+        hits = 0
+        for sub_y in range(samples):
+            for sub_x in range(samples):
+                px = (x + (sub_x + 0.5) / samples) / scale
+                py = (y + (sub_y + 0.5) / samples) / scale
+                hits += inside(px, py)
+        return 255, 255, 255, int(round(255 * hits / (samples * samples)))
+
+    return pixel
+
+
+def _rect(left, top, width, height):
+    right, bottom = left + width, top + height
+    return ("poly", [(left, top), (right, top), (right, bottom), (left, bottom)])
+
+
+def _material(*polygons):
+    """Polygons on the 24 x 24 grid of Material icons, scaled to the 96 x 96 grid"""
+    scale = 3.7
+    return [
+        ("poly", [(48 + (x - 12) * scale, 48 + (y - 12) * scale) for x, y in points])
+        for points in polygons
+    ]
+
+
+# arrows of the repeat icon, as in the Material icon "repeat"
+_REPEAT = (
+    [(7, 7), (17, 7), (17, 10), (21, 6), (17, 2), (17, 5), (5, 5), (5, 11), (7, 11)],
+    [(17, 17), (7, 17), (7, 14), (3, 18), (7, 22), (7, 19), (19, 19), (19, 13), (17, 13)],
+)
+
+
+# icons of the playback buttons, see PLAYER_BUTTONS in home_window.py
+ICONS = {
+    "sp_play.png": [("poly", [(30, 18), (30, 78), (80, 48)])],
+    "sp_pause.png": [_rect(24, 18, 18, 60), _rect(54, 18, 18, 60)],
+    "sp_stop.png": [_rect(22, 22, 52, 52)],
+    "sp_next.png": [("poly", [(20, 20), (20, 76), (64, 48)]), _rect(66, 20, 10, 56)],
+    "sp_previous.png": [("poly", [(76, 20), (76, 76), (32, 48)]), _rect(20, 20, 10, 56)],
+    "sp_shuffle.png": _material(
+        [(10.59, 9.17), (5.41, 4), (4, 5.41), (9.17, 10.58)],
+        [(14.5, 4), (16.54, 6.04), (4, 18.59), (5.41, 20), (17.96, 7.46), (20, 9.5), (20, 4)],
+        [
+            (14.83, 13.41),
+            (13.42, 14.82),
+            (16.55, 17.95),
+            (14.5, 20),
+            (20, 20),
+            (20, 14.5),
+            (17.96, 16.54),
+        ],
+    ),
+    "sp_repeat.png": _material(*_REPEAT),
+}
+ICONS["sp_repeat_one.png"] = _material(
+    *_REPEAT, [(13, 15), (13, 9), (12, 9), (10, 10), (10, 11), (11.5, 11), (11.5, 15)]
+)
+
+
 def generate_textures():
     if not os.path.isdir(MEDIA):
         os.makedirs(MEDIA)
@@ -134,6 +237,8 @@ def generate_textures():
         256,
         lambda x, y: (18, 18, 18, int(255 * (y / 255.0) ** 1.2)),
     )
+    for name, shapes in ICONS.items():
+        write_png(os.path.join(MEDIA, name), ICON_SIZE, ICON_SIZE, icon(shapes))
 
 
 # ---------------------------------------------------------------------------
@@ -525,6 +630,72 @@ def button_layout(focused):
         text=TEXT,
     )
 
+PLAYER_BUTTON_WIDTH = 73
+
+
+def player_button_layout(focused, list_id):
+    """
+    One of the playback buttons below the progress bar of the "now playing"
+    page (list 810) and below the play / shuffle buttons of the track list
+    (list 720). The window sets the property "button" of each item, see
+    PLAYER_BUTTONS in home_window.py.
+    """
+    has_focus = "Control.HasFocus(%d)" % list_id
+    button = "String.IsEqual(ListItem.Property(button),%s)"
+    # icon, condition: the play / pause and the repeat button change their icon
+    icons = [
+        ("sp_previous.png", button % "previous"),
+        ("sp_play.png", "%s + Player.Paused" % (button % "playpause")),
+        ("sp_pause.png", "%s + !Player.Paused" % (button % "playpause")),
+        ("sp_stop.png", button % "stop"),
+        ("sp_next.png", button % "next"),
+        ("sp_shuffle.png", button % "shuffle"),
+        ("sp_repeat.png", "%s + !Playlist.IsRepeatOne" % (button % "repeat")),
+        ("sp_repeat_one.png", "%s + Playlist.IsRepeatOne" % (button % "repeat")),
+    ]
+    # shuffle and repeat are green while they are on
+    active = "[{shuffle} + Playlist.IsRandom] | [{repeat} + [{repeat_on}]]".format(
+        shuffle=button % "shuffle",
+        repeat=button % "repeat",
+        repeat_on="Playlist.IsRepeat | Playlist.IsRepeatOne",
+    )
+    circle = ""
+    if focused:
+        circle = """
+            <control type="image">
+                <left>4</left><top>4</top><width>64</width><height>64</height>
+                <texture colordiffuse="{accent}">sp_mask_round.png</texture>
+                <visible>{focus}</visible>
+            </control>""".format(
+            accent=ACCENT, focus=has_focus
+        )
+    images = []
+    for texture, condition in icons:
+        # dark on the green circle of the focused button, green if active
+        if focused:
+            colours = [
+                (TEXT_DARK, has_focus),
+                (ACCENT, "!%s + [%s]" % (has_focus, active)),
+                (TEXT, "!%s + ![%s]" % (has_focus, active)),
+            ]
+        else:
+            colours = [(ACCENT, active), (TEXT, "![%s]" % active)]
+        for colour, colour_condition in colours:
+            images.append(
+                """
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="{colour}">{texture}</texture>
+                <visible>{condition} + [{colour_condition}]</visible>
+            </control>""".format(
+                    colour=colour,
+                    texture=texture,
+                    condition=condition,
+                    colour_condition=colour_condition,
+                )
+            )
+    return circle + "".join(images)
+
 
 def scrollbar(control_id, list_id, handle_id, left, top, height):
     """
@@ -745,6 +916,7 @@ WINDOW_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
             <orientation>horizontal</orientation>
             <!-- moving down is handled by the window -->
             <ondown>100</ondown>
+            <onup>110</onup>
             <scrolltime>150</scrolltime>
             <itemlayout width="{nav_width}" height="72">{nav_item}
             </itemlayout>
@@ -766,13 +938,20 @@ WINDOW_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
             <label>$INFO[Window.Property(user)]</label>
             <visible>!Player.HasAudio</visible>
         </control>
-        <control type="label">
-            <right>60</right><top>66</top><width>360</width><height>32</height>
-            <align>right</align>
+        <!-- the playing track, Up on the tabs focuses it, OK opens "now playing" -->
+        <control type="button" id="110">
+            <right>48</right><top>68</top><width>384</width><height>34</height>
+            <align>right</align><aligny>center</aligny>
+            <textoffsetx>12</textoffsetx>
             <font>font10</font>
             <textcolor>{accent}</textcolor>
+            <focusedcolor>{text}</focusedcolor>
             <scroll>true</scroll>
+            <texturefocus border="12" colordiffuse="{highlight}">sp_rounded.png</texturefocus>
+            <texturenofocus />
             <label>&#x266B;  $INFO[MusicPlayer.Title]$INFO[MusicPlayer.Artist, · ]</label>
+            <onleft>100</onleft>
+            <ondown>100</ondown>
             <visible>Player.HasAudio</visible>
         </control>
         <control type="group">
@@ -856,9 +1035,22 @@ WINDOW_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
                 <orientation>vertical</orientation>
                 <onup>100</onup>
                 <onright>700</onright>
+                <ondown>720</ondown>
                 <itemlayout width="440" height="84">{button_item}
                 </itemlayout>
                 <focusedlayout width="440" height="84">{button_focused}
+                </focusedlayout>
+            </control>
+            <!-- playback buttons, while a track is playing -->
+            <control type="list" id="720">
+                <left>80</left><top>946</top><width>440</width><height>72</height>
+                <orientation>horizontal</orientation>
+                <onup>710</onup>
+                <onright>700</onright>
+                <visible>Player.HasAudio</visible>
+                <itemlayout width="{player_button_width}" height="72">{track_player_button_item}
+                </itemlayout>
+                <focusedlayout width="{player_button_width}" height="72">{track_player_button_focused}
                 </focusedlayout>
             </control>
             <control type="list" id="700">
@@ -929,6 +1121,16 @@ WINDOW_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
                 <textcolor>{dim}</textcolor>
                 <label>$INFO[MusicPlayer.Duration]</label>
             </control>
+            <control type="list" id="810">
+                <left>80</left><top>856</top><width>440</width><height>72</height>
+                <orientation>horizontal</orientation>
+                <onup>100</onup>
+                <onright>800</onright>
+                <itemlayout width="{player_button_width}" height="72">{player_button_item}
+                </itemlayout>
+                <focusedlayout width="{player_button_width}" height="72">{player_button_focused}
+                </focusedlayout>
+            </control>
             <control type="label">
                 <left>80</left><bottom>40</bottom><width>440</width><height>32</height>
                 <font>font10</font>
@@ -947,6 +1149,7 @@ WINDOW_TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
                 <orientation>vertical</orientation>
                 <focusposition>2</focusposition>
                 <onup>800</onup>
+                <onleft>810</onleft>
                 <scrolltime tween="sine">500</scrolltime>
                 <itemlayout width="1240" height="120">{lyrics_item}
                 </itemlayout>
@@ -986,6 +1189,7 @@ def generate_window():
         text=TEXT,
         dim=TEXT_DIM,
         accent=ACCENT,
+        highlight=HIGHLIGHT,
         tile=TILE,
         nav_width=NAV_WIDTH,
         nav_item=nav_layout(False),
@@ -1003,6 +1207,11 @@ def generate_window():
         button_focused=button_layout(True),
         lyrics_item=lyrics_layout(False),
         lyrics_focused=lyrics_layout(True),
+        player_button_width=PLAYER_BUTTON_WIDTH,
+        player_button_item=player_button_layout(False, 810),
+        player_button_focused=player_button_layout(True, 810),
+        track_player_button_item=player_button_layout(False, 720),
+        track_player_button_focused=player_button_layout(True, 720),
         loading=localize(11110),
     )
     directory = os.path.dirname(XML_PATH)

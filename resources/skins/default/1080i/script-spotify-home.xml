@@ -140,6 +140,7 @@
             <orientation>horizontal</orientation>
             <!-- moving down is handled by the window -->
             <ondown>100</ondown>
+            <onup>110</onup>
             <scrolltime>150</scrolltime>
             <itemlayout width="235" height="72">
             <control type="label">
@@ -211,13 +212,20 @@
             <label>$INFO[Window.Property(user)]</label>
             <visible>!Player.HasAudio</visible>
         </control>
-        <control type="label">
-            <right>60</right><top>66</top><width>360</width><height>32</height>
-            <align>right</align>
+        <!-- the playing track, Up on the tabs focuses it, OK opens "now playing" -->
+        <control type="button" id="110">
+            <right>48</right><top>68</top><width>384</width><height>34</height>
+            <align>right</align><aligny>center</aligny>
+            <textoffsetx>12</textoffsetx>
             <font>font10</font>
             <textcolor>FF1ED760</textcolor>
+            <focusedcolor>FFFFFFFF</focusedcolor>
             <scroll>true</scroll>
+            <texturefocus border="12" colordiffuse="FF2E2E2E">sp_rounded.png</texturefocus>
+            <texturenofocus />
             <label>&#x266B;  $INFO[MusicPlayer.Title]$INFO[MusicPlayer.Artist, · ]</label>
+            <onleft>100</onleft>
+            <ondown>100</ondown>
             <visible>Player.HasAudio</visible>
         </control>
         <control type="group">
@@ -2272,6 +2280,7 @@
                 <orientation>vertical</orientation>
                 <onup>100</onup>
                 <onright>700</onright>
+                <ondown>720</ondown>
                 <itemlayout width="440" height="84">
             <control type="image">
                 <width>440</width><height>68</height>
@@ -2310,6 +2319,223 @@
                 <font>font14</font><textcolor>FF121212</textcolor>
                 <label>$INFO[ListItem.Label]</label>
                 <visible>Control.HasFocus(710)</visible>
+            </control>
+                </focusedlayout>
+            </control>
+            <!-- playback buttons, while a track is playing -->
+            <control type="list" id="720">
+                <left>80</left><top>946</top><width>440</width><height>72</height>
+                <orientation>horizontal</orientation>
+                <onup>710</onup>
+                <onright>700</onright>
+                <visible>Player.HasAudio</visible>
+                <itemlayout width="73" height="72">
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+                </itemlayout>
+                <focusedlayout width="73" height="72">
+            <control type="image">
+                <left>4</left><top>4</top><width>64</width><height>64</height>
+                <texture colordiffuse="FF1ED760">sp_mask_round.png</texture>
+                <visible>Control.HasFocus(720)</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [Control.HasFocus(720)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [!Control.HasFocus(720) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [!Control.HasFocus(720) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
             </control>
                 </focusedlayout>
             </control>
@@ -2498,6 +2724,221 @@
                 <textcolor>FFB3B3B3</textcolor>
                 <label>$INFO[MusicPlayer.Duration]</label>
             </control>
+            <control type="list" id="810">
+                <left>80</left><top>856</top><width>440</width><height>72</height>
+                <orientation>horizontal</orientation>
+                <onup>100</onup>
+                <onright>800</onright>
+                <itemlayout width="73" height="72">
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+                </itemlayout>
+                <focusedlayout width="73" height="72">
+            <control type="image">
+                <left>4</left><top>4</top><width>64</width><height>64</height>
+                <texture colordiffuse="FF1ED760">sp_mask_round.png</texture>
+                <visible>Control.HasFocus(810)</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_previous.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),previous) + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_play.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + Player.Paused + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_pause.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),playpause) + !Player.Paused + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_stop.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),stop) + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_next.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),next) + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_shuffle.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),shuffle) + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + !Playlist.IsRepeatOne + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF121212">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [Control.HasFocus(810)]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FF1ED760">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [!Control.HasFocus(810) + [[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+            <control type="image">
+                <left>20</left><top>20</top><width>32</width><height>32</height>
+                <texture colordiffuse="FFFFFFFF">sp_repeat_one.png</texture>
+                <visible>String.IsEqual(ListItem.Property(button),repeat) + Playlist.IsRepeatOne + [!Control.HasFocus(810) + ![[String.IsEqual(ListItem.Property(button),shuffle) + Playlist.IsRandom] | [String.IsEqual(ListItem.Property(button),repeat) + [Playlist.IsRepeat | Playlist.IsRepeatOne]]]]</visible>
+            </control>
+                </focusedlayout>
+            </control>
             <control type="label">
                 <left>80</left><bottom>40</bottom><width>440</width><height>32</height>
                 <font>font10</font>
@@ -2516,6 +2957,7 @@
                 <orientation>vertical</orientation>
                 <focusposition>2</focusposition>
                 <onup>800</onup>
+                <onleft>810</onleft>
                 <scrolltime tween="sine">500</scrolltime>
                 <itemlayout width="1240" height="120">
             <control type="label">
