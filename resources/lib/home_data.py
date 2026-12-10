@@ -7,6 +7,7 @@
 """
 
 import json
+import os
 import urllib.parse
 from typing import Any, Dict, List, Optional
 
@@ -169,6 +170,9 @@ def _join(values: Any) -> str:
 
 def _is_addon_image(image: str) -> bool:
     image = decode_image(image)
+    if os.path.basename(image).startswith("cover_"):
+        # covers of the add-on, such as that of the liked songs
+        return False
     return ADDON_MEDIA in image or image.startswith("Default")
 
 
@@ -192,7 +196,8 @@ def item_kind(uri: str, is_folder: bool, props: Dict[str, str]) -> str:
     action = uri_action(uri)
     if action == BROWSE_ALBUM:
         return "album"
-    if action == BROWSE_PLAYLIST:
+    if action in (BROWSE_PLAYLIST, BROWSE_SAVED_TRACKS):
+        # the liked songs are shown as a playlist
         return "playlist"
     if action == BROWSE_CATEGORY:
         return "category"

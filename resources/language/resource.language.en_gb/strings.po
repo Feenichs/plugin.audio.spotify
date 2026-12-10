@@ -412,3 +412,7 @@ msgstr "Lyrics could not be loaded, please try again later"
 msgctxt "#11168"
 msgid "Now playing"
 msgstr "Now playing"
+
+msgctxt "#11169"
+msgid "Liked Songs"
+msgstr "Liked Songs"

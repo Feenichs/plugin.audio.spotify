@@ -430,3 +430,7 @@ msgstr "Songtext konnte nicht geladen werden, bitte später erneut versuchen"
 msgctxt "#11168"
 msgid "Now playing"
 msgstr "Läuft gerade"
+
+msgctxt "#11169"
+msgid "Liked Songs"
+msgstr "Lieblingssongs"

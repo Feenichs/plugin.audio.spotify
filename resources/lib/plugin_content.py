@@ -36,6 +36,8 @@ MUSIC_LIBRARY_ICON = "icon_music_library.png"
 MUSIC_SEARCH_ICON = "icon_music_search.png"
 MUSIC_EXPLORE_ICON = "icon_music_explore.png"
 CLEAR_CACHE_ICON = "icon_clear_cache.png"
+# home_data treats add-on images as icons, except "cover_*" ones
+LIKED_SONGS_COVER = "cover_liked_songs.png"
 
 Playlist = Dict[str, Union[str, Dict[str, List[Any]]]]
 
@@ -776,7 +778,7 @@ class PluginContent:
                 MUSIC_ALBUMS_ICON,
             ),
             (
-                xbmc.getLocalizedString(KODI_SONGS_STR_ID),
+                self.__addon.getLocalizedString(LIKED_SONGS_STR_ID),
                 f"plugin://{ADDON_ID}/?action={self.browse_saved_tracks.__name__}",
                 MUSIC_SONGS_ICON,
             ),
@@ -1543,6 +1545,9 @@ class PluginContent:
                 self.__addon_handle, "FolderName", xbmc.getLocalizedString(KODI_PLAYLISTS_STR_ID)
             )
             playlists = self.__get_user_playlists(self.__owner_id)
+            if self.__owner_id == self.__userid:
+                # first, as in the Spotify apps
+                self.__add_liked_songs_listitem()
 
         self.__add_playlist_listitems(playlists)
         xbmcplugin.addSortMethod(self.__addon_handle, xbmcplugin.SORT_METHOD_UNSORTED)
@@ -2063,6 +2068,22 @@ class PluginContent:
 
         return contextitems
 
+    def __add_liked_songs_listitem(self) -> None:
+        """The saved tracks, shown like a playlist"""
+        label = self.__addon.getLocalizedString(LIKED_SONGS_STR_ID)
+        url = f"plugin://{ADDON_ID}/?action={self.browse_saved_tracks.__name__}"
+        li = xbmcgui.ListItem(label, path=url, offscreen=True)
+        li.setProperty("do_not_analyze", "true")
+        li.setProperty("IsPlayable", "false")
+        li.setInfo(type="Music", infoLabels={"title": label})
+        li.setArt(
+            {
+                "fanart": os.path.join(self.__addon_icon_path, "fanart.jpg"),
+                "thumb": os.path.join(self.__addon_icon_path, LIKED_SONGS_COVER),
+            }
+        )
+        xbmcplugin.addDirectoryItem(handle=self.__addon_handle, url=url, listitem=li, isFolder=True)
+
     def __add_playlist_listitems(self, playlists: List[Dict[str, Any]]) -> None:
         followed_playlist_ids = set(self.__get_curuser_playlistids())
         for item in playlists:
@@ -2342,7 +2363,7 @@ class PluginContent:
     def browse_saved_tracks(self) -> None:
         xbmcplugin.setContent(self.__addon_handle, "songs")
         xbmcplugin.setProperty(
-            self.__addon_handle, "FolderName", xbmc.getLocalizedString(KODI_SONGS_STR_ID)
+            self.__addon_handle, "FolderName", self.__addon.getLocalizedString(LIKED_SONGS_STR_ID)
         )
         tracks = self.__get_saved_tracks()
         self.__add_track_listitems(tracks, True)
